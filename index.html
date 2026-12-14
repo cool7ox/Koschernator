@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Koschernator – Interaktive Web-App zum Schülerwettbewerb „Shalom – jüdisches Leben heute!“ (Alles koscher! Oder was?). Hybride Bildvorschau und Kaschrut-Entscheidungsbaum.">
+  <meta name="theme-color" content="#143A66">
+  <title>Koschernator – Alles koscher! Oder was? | Shalom-Wettbewerb NRW</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Optionale lokale KI-Voranalyse (TensorFlow.js + MobileNet, läuft rein im Browser ohne Server) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Direkt zum Hauptinhalt springen</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="36" height="36" fill="none">
+            <rect x="2" y="2" width="36" height="36" rx="10" fill="#143A66" stroke="#D49B27" stroke-width="2.5"/>
+            <path d="M12 20.5L17.5 26L28.5 14.5" stroke="#F4D078" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="29" cy="11" r="2.2" fill="#D49B27"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">Koschernator</span>
+          <span class="brand-subtitle">Shalom – jüdisches Leben heute!</span>
+        </div>
+      </div>
+
+      <nav class="header-actions" aria-label="Hilfe und Reflexion">
+        <button type="button" id="open-ai-modal-btn" class="btn btn-gold-outline">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+          </span>
+          Warum KI hier an Grenzen stößt
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-content">
+    <!-- Schritt 1: Hero-Section & Bild-Upload -->
+    <section class="hero-section" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow-badge">
+            Schülerwettbewerb NRW · Motto „Alles koscher! Oder was?“
+          </p>
+          <h1 id="hero-heading">
+            Was liegt auf dem Teller – und ist es <span class="text-accent">wirklich koscher?</span>
+          </h1>
+          <p class="hero-lead">
+            Fotografiere ein Gericht oder lade ein Bild hoch. Eine lokale Browser-KI gibt eine erste
+            visuelle Einschätzung – doch über <strong>Koscher</strong> oder <strong>Trefe</strong> entscheidet
+            nicht allein das Aussehen, sondern Wissen über Zutaten, Zubereitung und jüdische Speisegesetze (<em>Kaschrut</em>).
+          </p>
+
+          <ul class="hero-highlights" aria-label="Vorteile der Anwendung">
+            <li>
+              <span class="highlight-dot" aria-hidden="true"></span>
+              <span><strong>100 % Privat &amp; Lokal:</strong> Bilder verlassen niemals dein Gerät.</span>
+            </li>
+            <li>
+              <span class="highlight-dot" aria-hidden="true"></span>
+              <span><strong>Hybrid-Prinzip:</strong> Visuelle Vorschau trifft geführten Halacha-Check.</span>
+            </li>
+            <li>
+              <span class="highlight-dot" aria-hidden="true"></span>
+              <span><strong>Kritisches KI-Verständnis:</strong> Transparente Grenzen von Bilderkennung.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="upload-card" id="upload-section">
+          <h2 class="card-title">Schritt 1: Foto aufnehmen oder Bild wählen</h2>
+          <p class="card-subtitle">
+            Unterstützt Fotos vom iPad, Smartphone oder Computer (JPG, PNG, WebP).
+          </p>
+
+          <div
+            id="drop-zone"
+            class="drop-zone"
+            tabindex="0"
+            role="button"
+            aria-label="Bild hierher ziehen oder klicken, um eine Bilddatei auszuwählen"
+          >
+            <input
+              type="file"
+              id="file-input-library"
+              class="visually-hidden"
+              accept="image/*"
+            >
+            <input
+              type="file"
+              id="file-input-camera"
+              class="visually-hidden"
+              accept="image/*"
+              capture="environment"
+            >
+
+            <div class="drop-zone-visual" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="56" height="56" fill="none">
+                <rect x="6" y="12" width="52" height="40" rx="8" fill="#EEF3F9" stroke="#143A66" stroke-width="2.5"/>
+                <circle cx="22" cy="26" r="5" fill="#D49B27"/>
+                <path d="M12 44L25 31L35 41L43 33L52 44" stroke="#143A66" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <p class="drop-zone-headline">Bild hier ablegen</p>
+            <p class="drop-zone-hint">oder wähle eine der beiden Optionen:</p>
+
+            <div class="upload-buttons">
+              <button type="button" id="choose-file-btn" class="btn btn-primary">
+                <span class="btn-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </span>
+                Foto aufnehmen / Bild wählen
+              </button>
+
+              <button type="button" id="camera-capture-btn" class="btn btn-secondary">
+                <span class="btn-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                  </svg>
+                </span>
+                Direktkamera (Mobil/iPad)
+              </button>
+            </div>
+          </div>
+
+          <div class="sample-bar" aria-label="Beispiele zum sofortigen Ausprobieren">
+            <span class="sample-label">Kein Foto parat? Beispiel testen:</span>
+            <div class="sample-buttons">
+              <button type="button" class="btn-sample" data-sample="cheeseburger">Cheeseburger</button>
+              <button type="button" class="btn-sample" data-sample="salmon">Lachs-Teller</button>
+              <button type="button" class="btn-sample" data-sample="challah">Challa &amp; Obst</button>
+            </div>
+          </div>
+
+          <p id="upload-error" class="form-error" role="alert" hidden></p>
+
+          <!-- Bildvorschau auf einem Canvas -->
+          <div id="preview-wrapper" class="preview-wrapper" hidden>
+            <div class="preview-header">
+              <span class="preview-filename" id="preview-filename">Vorschau</span>
+              <button type="button" id="change-image-btn" class="btn-link">Anderes Bild wählen</button>
+            </div>
+            <div class="canvas-frame">
+              <canvas id="preview-canvas" role="img" aria-label="Vorschau des hochgeladenen Essensbildes"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Schritt 2: Lokale Bild-Analyse & Vor-Kategorisierung -->
+    <section id="analysis-section" class="app-section" aria-labelledby="analysis-heading" hidden>
+      <div class="container">
+        <div class="panel">
+          <div class="section-header">
+            <span class="step-pill">Schritt 2</span>
+            <h2 id="analysis-heading">Lokale Bild-Analyse &amp; Vor-Kategorisierung</h2>
+          </div>
+
+          <div id="analysis-loading" class="analysis-loading" role="status" aria-live="polite">
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <p class="loading-title">Nationale &amp; Halachische Kriterien werden vorbereitet...</p>
+              <p class="loading-sub">Lokales Objekt-Tagging läuft direkt in deinem Browser.</p>
+            </div>
+          </div>
+
+          <div id="analysis-result" class="analysis-result" hidden>
+            <div class="analysis-grid">
+              <div class="analysis-summary-box">
+                <div class="analysis-badge-row">
+                  <span class="status-tag status-tag-info" id="vision-engine-tag">Lokale Voranalyse</span>
+                </div>
+                <h3 id="vision-headline" class="vision-headline">Bild erkannt: Gericht/Speise</h3>
+                <p id="vision-detail" class="vision-detail"></p>
+
+                <div id="vision-tags-container" class="vision-tags" aria-label="Erkannte visuelle Merkmale"></div>
+              </div>
+
+              <aside class="vision-warning-box" aria-label="Wichtiger Hinweis zur Bilderkennung">
+                <h4>Warum reicht das Foto nicht aus?</h4>
+                <p>
+                  Ein Pixelbild verrät weder, ob Soßen Milch und Fleisch mischen, noch ob ein
+                  <strong>Hechscher</strong> (Koscher-Siegel) oder getrenntes Geschirr verwendet wurde.
+                  Deshalb prüfen wir die Speise jetzt gemeinsam im Kaschrut-Guide.
+                </p>
+                <button type="button" class="btn-link modal-trigger-inline" data-open-modal="ai">
+                  Mehr zur KI-Grenze erfahren →
+                </button>
+              </aside>
+            </div>
+
+            <div class="section-footer-actions">
+              <button type="button" id="start-dialog-btn" class="btn btn-primary btn-lg">
+                Weiter zu Schritt 3: Kaschrut-Dialog starten
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Schritt 3: Interaktiver Kaschrut-Dialog (Entscheidungsbaum) -->
+    <section id="dialog-section" class="app-section" aria-labelledby="dialog-heading" hidden>
+      <div class="container">
+        <div class="panel dialog-panel">
+          <div class="section-header dialog-header">
+            <div>
+              <span class="step-pill">Schritt 3</span>
+              <h2 id="dialog-heading">Interaktiver Kaschrut-Entscheidungsbaum</h2>
+            </div>
+            <div class="progress-indicator" aria-live="polite">
+              <span id="step-counter-text">Frage 1 von 4</span>
+              <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" id="dialog-progressbar">
+                <div class="progress-fill" id="dialog-progress-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="vision-context-banner" class="context-banner" hidden>
+            <span class="context-label">Visuelle Vorschau:</span>
+            <span id="vision-context-text"></span>
+          </div>
+
+          <form id="kaschrut-form" novalidate>
+            <div id="question-stage" class="question-stage">
+              <!-- Aktuelle Frage wird dynamisch gerendert -->
+            </div>
+
+            <p id="question-error" class="form-error" role="alert" hidden></p>
+
+            <div class="dialog-nav">
+              <button type="button" id="prev-question-btn" class="btn btn-secondary">
+                ← Zurück
+              </button>
+              <button type="button" id="next-question-btn" class="btn btn-primary btn-lg">
+                Nächste Frage →
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Schritt 4: Ergebnis & Edukatives Dashboard -->
+    <section id="result-section" class="app-section" aria-labelledby="result-heading" hidden>
+      <div class="container">
+        <div class="panel result-panel">
+          <div class="section-header">
+            <span class="step-pill">Schritt 4</span>
+            <h2 id="result-heading">Ergebnis &amp; Edukatives Kaschrut-Dashboard</h2>
+          </div>
+
+          <!-- Haupt-Ergebniskarte -->
+          <article id="verdict-card" class="verdict-card" aria-live="polite">
+            <div class="verdict-header">
+              <div class="verdict-icon" id="verdict-icon" aria-hidden="true"></div>
+              <div>
+                <p class="verdict-kicker" id="verdict-kicker"></p>
+                <h3 class="verdict-title" id="verdict-title"></h3>
+              </div>
+            </div>
+            <p class="verdict-lead" id="verdict-lead"></p>
+
+            <div class="verdict-reasons" id="verdict-reasons">
+              <!-- Konkrete halachische Begründungen -->
+            </div>
+          </article>
+
+          <!-- Edukativer Detailbereich -->
+          <div class="dashboard-grid">
+            <section class="dash-card" aria-labelledby="dash-rules-heading">
+              <h3 id="dash-rules-heading">Relevante Halacha-Regeln im Überblick</h3>
+              <ul id="halacha-rules-list" class="rules-list"></ul>
+            </section>
+
+            <section class="dash-card" aria-labelledby="dash-context-heading">
+              <h3 id="dash-context-heading">Deine Angaben &amp; Bildvorschau</h3>
+              <div class="mini-preview-row">
+                <canvas id="result-thumb-canvas" width="120" height="90" role="img" aria-label="Miniaturvorschau des geprüften Gerichts"></canvas>
+                <dl id="answers-summary-list" class="answers-dl"></dl>
+              </div>
+            </section>
+          </div>
+
+          <!-- Vertiefungsbox: Trennungsfristen, Geschirr & Hechscher -->
+          <section class="edu-spotlight" aria-labelledby="edu-spotlight-heading">
+            <h3 id="edu-spotlight-heading">Wissen zum Weiterdenken: Alltag &amp; Tradition</h3>
+            <div class="edu-cards-grid">
+              <div class="edu-mini-card">
+                <h4>Trennungsfristen (Wartezeit)</h4>
+                <p>
+                  Nach dem Verzehr von <strong>Fleischigem (Basari)</strong> wird vor Milchprodukten
+                  je nach jüdischer Tradition (Minhag) zwischen <strong>1, 3 oder 6 Stunden</strong> gewartet.
+                  Umgekehrt reicht nach den meisten Milchspeisen (außer lang gereiftem Hartkäse) oft
+                  das Ausspülen des Mundes und eine kleine neutrale Speise.
+                </p>
+              </div>
+              <div class="edu-mini-card">
+                <h4>Zwei Küchen-Welten: Geschirr</h4>
+                <p>
+                  In koscheren Haushalten sind Töpfe, Pfannen, Teller, Besteck und sogar Spülschwämme
+                  strikt in <strong>milchig</strong> und <strong>fleischig</strong> getrennt (oft farblich
+                  markiert), da poröse Materialien Geschmack aufnehmen können.
+                </p>
+              </div>
+              <div class="edu-mini-card">
+                <h4>Was leistet ein Hechscher?</h4>
+                <p>
+                  Ein <strong>Hechscher</strong> (Koscher-Siegel, z. B. OU, MK, ORD oder das Siegel
+                  eines Gemeinderabbinats) bestätigt, dass Zutaten, Zusatzstoffe (wie Gelatine oder Lab)
+                  und Produktionsanlagen rabbinisch geprüft wurden.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <div class="result-actions">
+            <button type="button" id="open-ai-modal-result-btn" class="btn btn-gold-outline">
+              KI-Reflexion für Jury öffnen
+            </button>
+            <button type="button" id="edit-answers-btn" class="btn btn-secondary">
+              Antworten anpassen
+            </button>
+            <button type="button" id="restart-btn" class="btn btn-primary">
+              Neues Gericht prüfen
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <p class="footer-title">Koschernator · Digitaler Beitrag zum Schülerwettbewerb „Shalom – jüdisches Leben heute!“</p>
+        <p class="footer-meta">
+          Motto: „Alles koscher! Oder was?“ (Ministerium für Schule und Bildung des Landes Nordrhein-Westfalen).
+          Alle Berechnungen laufen lokal im Browser – es werden keine Fotos gespeichert oder an Server übertragen.
+        </p>
+      </div>
+      <button type="button" class="btn-link footer-modal-btn" data-open-modal="ai">
+        Methodik &amp; KI-Kritik
+      </button>
+    </div>
+  </footer>
+
+  <!-- Schritt 5: Kritische KI-Reflexion (Info-Modal) -->
+  <div
+    id="ai-reflection-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+    hidden
+  >
+    <div class="modal-dialog" tabindex="-1">
+      <div class="modal-header">
+        <div>
+          <span class="step-pill">Medienkompetenz &amp; KI-Reflexion</span>
+          <h2 id="modal-title">Warum KI hier an Grenzen stößt</h2>
+        </div>
+        <button type="button" id="close-modal-btn" class="modal-close" aria-label="Dialog schließen">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-intro">
+          Eine reine Bilderkennungs-KI (Computer Vision wie MobileNet) klassifiziert Formen, Farben
+          und Muster auf einem Foto. Religiöse Speisevorschriften der <strong>Kaschrut</strong> lassen sich
+          jedoch grundsätzlich <strong>nicht</strong> allein am Aussehen ablesen. Unser hybrides Design macht
+          diese Grenzen bewusst sichtbar:
+        </p>
+
+        <div class="reflection-grid">
+          <article class="reflection-card">
+            <h3>1. Unsichtbare Zutaten &amp; Zusatzstoffe</h3>
+            <p>
+              Ein Foto zeigt nicht, ob in einer Gemüsesuppe Fleischbrühe steckt, ob ein Kuchen mit Butter
+              oder Margarine gebacken wurde oder ob Gummibärchen tierische Gelatine (oft vom Schwein) enthalten.
+            </p>
+          </article>
+
+          <article class="reflection-card">
+            <h3>2. Töpfe, Geschirr &amp; Zubereitung</h3>
+            <p>
+              Selbst rein pflanzliches Gemüse wird nicht koscher, wenn es in einem Topf gebraten wurde,
+              in dem zuvor Schweinefleisch oder gleichzeitig Fleisch und Milch zubereitet wurden.
+            </p>
+          </article>
+
+          <article class="reflection-card">
+            <h3>3. Koschere Schlachtung (Schechita)</h3>
+            <p>
+              Zwei Rindersteaks sehen auf dem Teller identisch aus. Nur eines davon stammt jedoch aus
+              vorschriftsmäßiger Schlachtung (<em>Schechita</em>) mit anschließender Entblutung und Prüfung.
+            </p>
+          </article>
+
+          <article class="reflection-card">
+            <h3>4. Zertifizierung &amp; Vertrauen (Hechscher)</h3>
+            <p>
+              Ob ein verarbeitetes Lebensmittel oder Restaurant koscher ist, hängt von einer
+              menschlichen Prüf- und Vertrauenskette durch ausgebildete Aufsichtspersonen (<em>Maschgichim</em>) ab.
+            </p>
+          </article>
+        </div>
+
+        <div class="modal-takeaway">
+          <h3>Fazit für den Wettbewerbsbeitrag</h3>
+          <p>
+            Statt „Schein-Genauigkeit“ vorzutäuschen, nutzt der <strong>Koschernator</strong> KI nur dort,
+            wo sie sinnvoll unterstützt (erste visuelle Objekterkennung im Browser), und übergibt die
+            eigentliche Bewertung an den denkenden Menschen im strukturierten Dialog.
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="modal-confirm-btn" class="btn btn-primary">
+          Verstanden, zurück zur App
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
